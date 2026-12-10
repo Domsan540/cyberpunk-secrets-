@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d12">
+<title>Night City // Secret Finder</title>
+<style>
+:root{--bg:#080d12;--panel:#101820;--panel2:#14212a;--line:#263b45;--muted:#8ba0a8;--text:#e7f1f2;--yellow:#f3e600;--cyan:#00e5ff;--green:#8cffb0;--red:#ff5c73}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 65% 0%,#142631 0,transparent 48%),var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#080d12ed;position:sticky;top:0;z-index:5}
+.brand{display:flex;gap:12px;align-items:center;font-weight:900;letter-spacing:1.6px}.logo{width:34px;height:34px;border:2px solid var(--yellow);display:grid;place-items:center;color:var(--yellow);font-weight:900;transform:skew(-8deg)}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2.4px;font-weight:600}
+.header-right{color:var(--muted);font-size:11px;letter-spacing:1px}.header-right b{color:var(--yellow)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14px;max-width:1700px;margin:auto}
+.map-panel,.side-panel{background:linear-gradient(145deg,#101a22,#0b1218);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.panel-top{height:54px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:12px}.eyebrow{font-size:10px;color:var(--yellow);letter-spacing:2px;font-weight:800}.map-actions{display:flex;gap:6px;flex-wrap:wrap}
+button,.file-label{background:#17252e;border:1px solid #35505b;color:var(--text);padding:8px 11px;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;letter-spacing:.4px}button:hover,.file-label:hover{border-color:var(--cyan);color:var(--cyan)}button.primary{background:var(--yellow);border-color:var(--yellow);color:#111;font-weight:900}button.done{border-color:#417b58;color:var(--green)}button:disabled{opacity:.4;cursor:not-allowed}
+.map-wrap{height:min(72vh,800px);min-height:460px;position:relative;background:#0b151b;overflow:hidden;touch-action:none}
+#mapSvg{width:100%;height:100%;display:block;cursor:grab}#mapSvg.dragging{cursor:grabbing}
+.map-legend{position:absolute;left:14px;bottom:14px;background:#081016e8;border:1px solid var(--line);padding:9px 11px;border-radius:5px;font-size:10px;color:var(--muted);pointer-events:none}.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-right:5px}.legend-done{background:var(--green);margin-left:10px}
+.map-note{padding:9px 14px;border-top:1px solid var(--line);font-size:10px;color:#a6b5b9;background:#0b1319}
+.side-panel{display:flex;flex-direction:column}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:13px}.stat{background:#0b141b;border:1px solid var(--line);padding:10px;border-radius:5px}.stat strong{font-size:20px;display:block;color:var(--yellow)}.stat span{font-size:9px;color:var(--muted);letter-spacing:1px}
+.controls{padding:0 13px 12px;display:grid;gap:8px}.field{width:100%;background:#091117;border:1px solid #2a414b;border-radius:4px;color:var(--text);padding:10px;font:inherit;font-size:12px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.section-title{padding:10px 13px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:10px;letter-spacing:1.5px;color:var(--cyan);font-weight:800;display:flex;justify-content:space-between}
+.list{overflow:auto;max-height:300px;padding:6px}.item{display:flex;align-items:center;gap:9px;padding:9px;border-bottom:1px solid #1c2b32;cursor:pointer;border-radius:4px}.item:hover,.item.active{background:#172630}.item .dot{width:9px;height:9px;border-radius:50%;background:var(--yellow);flex:none;box-shadow:0 0 10px #f3e66655}.item.completed .dot{background:var(--green);box-shadow:0 0 10px #8cffb055}.item-main{min-width:0;flex:1}.item-main b{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-main small{color:var(--muted);font-size:10px}.tag{font-size:9px;color:var(--cyan);border:1px solid #24505a;padding:2px 5px;border-radius:3px}
+.detail{padding:14px;min-height:230px}.detail h2{font-size:19px;line-height:1.2;margin:4px 0 8px}.detail p{color:#b4c2c6;font-size:12px}.detail .coords{font-family:Consolas,monospace;color:var(--yellow);font-size:11px;background:#0a1218;padding:8px;border:1px solid var(--line);border-radius:4px}.detail ol{padding-left:18px;color:#c6d1d4;font-size:12px}.detail li{margin:5px 0}.detail a{color:var(--cyan)}.detail-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.footer-actions{padding:12px;border-top:1px solid var(--line);display:flex;gap:7px;flex-wrap:wrap}.footer-actions button,.footer-actions label{flex:1;text-align:center}
+.empty{padding:18px;color:var(--muted);font-size:12px;text-align:center}
+#mapImage{opacity:.35;pointer-events:none}
+.pin{cursor:pointer}.pin circle{stroke:#071016;stroke-width:3}.pin text{font-size:24px;fill:#071016;font-weight:900;text-anchor:middle;dominant-baseline:central;pointer-events:none}.pin.selected circle{stroke:#fff;stroke-width:4}.pin.done circle{fill:var(--green)!important}
+@media(max-width:950px){main{grid-template-columns:1fr}.map-wrap{height:58vh;min-height:380px}.side-panel{min-height:500px}.list{max-height:240px}}
+@media(max-width:520px){header{padding:0 12px}.header-right{display:none}main{padding:8px;gap:8px}.panel-top{padding:0 10px}.map-wrap{min-height:340px}.map-actions button{padding:7px}.stats{padding:9px}.stat{padding:8px}.detail{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">NC</div><div>NIGHT CITY <span style="color:var(--yellow)">//</span> SECRET FINDER<small>PERSONAL DISCOVERY DATABASE</small></div></div>
+  <div class="header-right">LOCAL SAVE <b>● ACTIVE</b> &nbsp; // &nbsp; NO ACCOUNT REQUIRED</div>
+</header>
+<main>
+<section class="map-panel">
+  <div class="panel-top"><div><div class="eyebrow">CITY ATLAS / IN-GAME COORDINATE PLOT</div><div style="font-size:11px;color:var(--muted)">Select a marker to open its intel file</div></div>
+    <div class="map-actions"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="resetView">RESET VIEW</button></div>
+  </div>
+  <div class="map-wrap" id="mapWrap">
+    <svg id="mapSvg" viewBox="0 0 1200 900" role="img" aria-label="Night City coordinate map">
+      <defs>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1c3540" stroke-width="1"/></pattern>
+        <linearGradient id="districtFill" x2="1" y2="1"><stop stop-color="#132a34"/><stop offset="1" stop-color="#0c171e"/></linearGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <rect width="1200" height="900" fill="#0a141b"/><rect width="1200" height="900" fill="url(#grid)"/>
+      <g opacity=".85" stroke="#29434d" stroke-width="3" fill="url(#districtFill)">
+        <path d="M80 120L410 75 490 270 350 430 80 390Z"/><path d="M510 65L850 90 930 310 650 370 490 270Z"/>
+        <path d="M80 430L350 455 490 650 280 820 70 730Z"/><path d="M370 470L650 390 900 480 840 760 520 835 300 810Z"/>
+        <path d="M880 350L1120 270 1140 620 900 760 850 490Z"/>
+      </g>
+      <g fill="#4b7581" opacity=".8" font-size="18" font-family="Segoe UI,Arial" letter-spacing="3">
+        <text x="150" y="220">WATSON</text><text x="600" y="190">WESTBROOK</text><text x="130" y="590">CITY CENTER</text><text x="470" y="600">HEYWOOD</text><text x="930" y="520">SANTO DOMINGO</text>
+      </g>
+      <g fill="none" stroke="#2d6571" stroke-width="6" opacity=".45"><path d="M40 410C260 330 380 400 560 350S930 330 1170 240"/><path d="M120 850C280 690 420 650 600 500S900 350 1160 90"/><path d="M200 60C340 220 500 280 740 400S970 630 1090 850"/></g>
+      <g id="uploadedMap"></g>
+      <g id="pins"></g>
+    </svg>
+    <div class="map-legend"><span class="legend-dot"></span> UNFOUND <span class="legend-dot legend-done"></span> COMPLETED<br><span style="display:block;margin-top:5px">Scroll to zoom · Drag to pan</span></div>
+  </div>
+  <div class="map-note"><b style="color:var(--yellow)">MAP ACCURACY NOTE:</b> The built-in atlas is an illustrative coordinate plot, not an official game-map image. Marker XYZ values are in-game world coordinates. For a true visual overlay, add a legally obtained map image calibrated to the same coordinate bounds; see README.</div>
+</section>
+<aside class="side-panel">
+  <div class="panel-top"><div class="eyebrow">V'S FIELD NOTES</div><span class="tag">PATCH 2.x DATA FORMAT</span></div>
+  <div class="stats">
+    <div class="stat"><strong id="totalCount">0</strong><span>DATABASE</span></div>
+    <div class="stat"><strong id="doneCount">0</strong><span>COMPLETED</span></div>
+    <div class="stat"><strong id="percentCount">0%</strong><span>PROGRESS</span></div>
+  </div>
+  <div class="controls">
+    <input class="field" id="search" placeholder="Search secrets, districts, descriptions…">
+    <div class="filters">
+      <select class="field" id="category"><option value="">All categories</option></select>
+      <select class="field" id="status"><option value="all">All progress</option><option value="todo">Uncompleted</option><option value="done">Completed</option></select>
+    </div>
+  </div>
+  <div class="section-title"><span>LOCATION DATABASE</span><span id="visibleCount">0 RESULTS</span></div>
+  <div class="list" id="locationList"></div>
+  <div class="section-title"><span>SELECTED INTEL</span><span id="selectedStatus">NO TARGET</span></div>
+  <div class="detail" id="detail"><div class="empty">Select a map marker or location entry to inspect its intel file.</div></div>
+  <div class="footer-actions">
+    <button id="exportBtn">EXPORT PROGRESS</button>
+    <label class="file-label" for="importFile">IMPORT BACKUP</label><input id="importFile" type="file" accept="application/json" hidden>
+  </div>
+  <div class="footer-actions">
+    <label class="file-label" for="mapFile">ADD MAP IMAGE</label><input id="mapFile" type="file" accept="image/*" hidden>
+    <button id="clearMap">REMOVE IMAGE</button>
+  </div>
+</aside>
+</main>
+<script>
+const DATA_URL = './data/secrets.json';
+const STORAGE_KEY = 'night-city-secret-finder-v1';
+const MAP_KEY = 'night-city-secret-finder-map-image';
+const BOUNDS = {xmin:-1800,xmax:250,ymin:-500,ymax:1100};
+let locations=[], progress={}, selectedId=null, zoom=1, panX=0, panY=0, dragging=false, start={x:0,y:0}, viewStart={x:0,y:0};
+const svg=document.getElementById('mapSvg'), pins=document.getElementById('pins'), list=document.getElementById('locationList'), detail=document.getElementById('detail');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toPoint(x,y){return {x:80+(x-BOUNDS.xmin)/(BOUNDS.xmax-BOUNDS.xmin)*1040,y:70+(BOUNDS.ymax-y)/(BOUNDS.ymax-BOUNDS.ymin)*760};}
+function fromWorld(loc){return toPoint(loc.x,loc.y)}
+function isDone(id){return !!progress[id]?.done}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(progress));}
+function counts(){const done=locations.filter(x=>isDone(x.id)).length;$('totalCount').textContent=locations.length;$('doneCount').textContent=done;$('percentCount').textContent=locations.length?Math.round(done/locations.length*100)+'%':'0%'}
+function filtered(){const q=$('search').value.toLowerCase(),cat=$('category').value,status=$('status').value;return locations.filter(x=>(!cat||x.category===cat)&&(!q||[x.name,x.district,x.description,x.category].join(' ').toLowerCase().includes(q))&&(status==='all'||(status==='done'?isDone(x.id):!isDone(x.id))))}
+function render(){
+ counts(); const rows=filtered();$('visibleCount').textContent=rows.length+' RESULTS';
+ list.innerHTML=rows.map(x=>`<div class="item ${isDone(x.id)?'completed':''} ${selectedId===x.id?'active':''}" data-id="${esc(x.id)}"><span class="dot"></span><div class="item-main"><b>${esc(x.name)}</b><small>${esc(x.district)} · ${esc(x.category)}</small></div><span class="tag">${isDone(x.id)?'DONE':'OPEN'}</span></div>`).join('')||'<div class="empty">No matching locations.</div>';
+ list.querySelectorAll('.item').forEach(el=>el.addEventListener('click',()=>select(el.dataset.id,true)));
+ pins.innerHTML=locations.filter(x=>Number.isFinite(x.x)&&Number.isFinite(x.y)).map(x=>{const p=fromWorld(x);return `<g class="pin ${isDone(x.id)?'done':''} ${selectedId===x.id?'selected':''}" data-id="${esc(x.id)}" transform="translate(${p.x} ${p.y})"><circle r="${selectedId===x.id?16:12}" fill="${isDone(x.id)?'#8cffb0':'#f3e600'}" filter="url(#glow)"/><text y="1">${isDone(x.id)?'✓':'!'}</text></g>`}).join('');
+ pins.querySelectorAll('.pin').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();select(el.dataset.id,false)}));
+ if(selectedId&&!locations.some(x=>x.id===selectedId))selectedId=null;
+}
+function select(id,center){selectedId=id;const x=locations.find(a=>a.id===id);if(!x)return;
+ $('selectedStatus').textContent=isDone(id)?'COMPLETED':'ACTIVE TARGET';
+ const xyz=x.z===null||x.z===undefined?`${x.x.toFixed(3)}, ${x.y.toFixed(3)}`:`${x.x.toFixed(3)}, ${x.y.toFixed(3)}, ${x.z.toFixed(3)}`;
+ detail.innerHTML=`<div class="eyebrow">${esc(x.category)} / ${esc(x.district)}</div><h2>${esc(x.name)}</h2><p>${esc(x.description)}</p><div class="coords">WORLD XYZ: ${esc(xyz)}</div><h3 style="font-size:11px;color:var(--cyan);letter-spacing:1px;margin:14px 0 6px">HOW TO FIND IT</h3><ol>${(x.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${x.requirements?`<p><b style="color:var(--yellow)">REQUIREMENTS:</b> ${esc(x.requirements)}</p>`:''}<p style="font-size:10px;color:var(--muted)">Accuracy: ${esc(x.accuracy||'Location-level reference; verify in-game')} · ${x.source?`<a href="${esc(x.source)}" target="_blank" rel="noopener">SOURCE / GUIDE ↗</a>`:'No source link supplied'}</p><div class="detail-actions"><button class="${isDone(id)?'done':'primary'}" id="toggleDone">${isDone(id)?'✓ MARK AS NOT DONE':'MARK AS COMPLETED'}</button><button id="copyCoords">COPY XYZ</button></div>`;
+ $('toggleDone').onclick=()=>{progress[id]={...(progress[id]||{}),done:!isDone(id),updatedAt:new Date().toISOString()};save();render();select(id,false)};
+ $('copyCoords').onclick=()=>navigator.clipboard?.writeText(xyz).then(()=>{$('copyCoords').textContent='COPIED'}).catch(()=>{});
+ renderListSelectionOnly();
+ if(center&&Number.isFinite(x.x)&&Number.isFinite(x.y)){const p=fromWorld(x);panX=600-p.x*zoom;panY=450-p.y*zoom;applyTransform()}
+}
+function renderListSelectionOnly(){list.querySelectorAll('.item').forEach(el=>el.classList.toggle('active',el.dataset.id===selectedId));pins.querySelectorAll('.pin').forEach(el=>el.classList.toggle('selected',el.dataset.id===selectedId))}
+function applyTransform(){const vbW=1200/zoom,vbH=900/zoom;const cx=600-panX/zoom,cy=450-panY/zoom;const x=Math.max(0,Math.min(1200-vbW,cx-vbW/2)),y=Math.max(0,Math.min(900-vbH,cy-vbH/2));svg.setAttribute('viewBox',`${x} ${y} ${vbW} ${vbH}`)}
+function setZoom(z){zoom=Math.max(1,Math.min(5,z));applyTransform()}
+$('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom/1.25);$('resetView').onclick=()=>{zoom=1;panX=panY=0;applyTransform()};
+svg.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+svg.addEventListener('pointerdown',e=>{if(e.target.closest('.pin'))return;dragging=true;svg.classList.add('dragging');start={x:e.clientX,y:e.clientY};viewStart={x:panX,y:panY};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{if(!dragging)return;const r=svg.getBoundingClientRect();panX=viewStart.x+(e.clientX-start.x)*1200/r.width;panY=viewStart.y+(e.clientY-start.y)*900/r.height;applyTransform()});
+svg.addEventListener('pointerup',()=>{dragging=false;svg.classList.remove('dragging')});
+$('search').oninput=render;$('category').onchange=render;$('status').onchange=render;
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),progress},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='night-city-progress.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.progress||typeof d.progress!=='object')throw Error();progress={...progress,...d.progress};save();render();if(selectedId)select(selectedId,false);alert('Progress imported.')}catch{alert('That backup file is not valid.')}e.target.value=''};
+$('mapFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{localStorage.setItem(MAP_KEY,reader.result);loadMapImage()};reader.readAsDataURL(f)};
+function loadMapImage(){const src=localStorage.getItem(MAP_KEY);$('uploadedMap').innerHTML=src?`<image id="mapImage" href="${src}" x="80" y="70" width="1040" height="760" preserveAspectRatio="none"/>`:''}
+$('clearMap').onclick=()=>{localStorage.removeItem(MAP_KEY);loadMapImage()};
+async function init(){try{const r=await fetch(DATA_URL);if(!r.ok)throw Error('Could not load data');locations=await r.json();}catch(e){detail.innerHTML='<div class="empty">Could not load data/secrets.json. Check that the data folder was uploaded to GitHub.</div>';return}
+try{progress=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch{progress={}}
+const cats=[...new Set(locations.map(x=>x.category))].sort();cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('category').append(o)});
+loadMapImage();render();applyTransform();if(locations.length)select(locations[0].id,false)}
+init();
+</script>
+</body>
+</html>
