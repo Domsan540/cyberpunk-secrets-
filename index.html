@@ -95,10 +95,10 @@ button,.file-label{background:#17252e;border:1px solid #35505b;color:var(--text)
 </aside>
 </main>
 <script>
-const DATA_URL = './data/secrets.json';
+const DATA_URL = './secrets.json';
 const STORAGE_KEY = 'night-city-secret-finder-v1';
 const MAP_KEY = 'night-city-secret-finder-map-image';
-const BOUNDS = {xmin:-1800,xmax:250,ymin:-500,ymax:1100};
+const BOUNDS = {xmin:-1800,xmax:250,ymin:-1500,ymax:1100};
 let locations=[], progress={}, selectedId=null, zoom=1, panX=0, panY=0, dragging=false, start={x:0,y:0}, viewStart={x:0,y:0};
 const svg=document.getElementById('mapSvg'), pins=document.getElementById('pins'), list=document.getElementById('locationList'), detail=document.getElementById('detail');
 const $=id=>document.getElementById(id);
@@ -108,7 +108,7 @@ function fromWorld(loc){return toPoint(loc.x,loc.y)}
 function isDone(id){return !!progress[id]?.done}
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(progress));}
 function counts(){const done=locations.filter(x=>isDone(x.id)).length;$('totalCount').textContent=locations.length;$('doneCount').textContent=done;$('percentCount').textContent=locations.length?Math.round(done/locations.length*100)+'%':'0%'}
-function filtered(){const q=$('search').value.toLowerCase(),cat=$('category').value,status=$('status').value;return locations.filter(x=>(!cat||x.category===cat)&&(!q||[x.name,x.district,x.description,x.category].join(' ').toLowerCase().includes(q))&&(status==='all'||(status==='done'?isDone(x.id):!isDone(x.id))))}
+function filtered(){const q=$('search').value.toLowerCase(),cat=$('category').value,status=$('status').value;return locations.filter(x=>(!cat||x.category===cat)&&(!q||[x.name,x.district,x.description,x.category,x.requirements,...(x.steps||[])].filter(Boolean).join(' ').toLowerCase().includes(q))&&(status==='all'||(status==='done'?isDone(x.id):!isDone(x.id))))}
 function render(){
  counts(); const rows=filtered();$('visibleCount').textContent=rows.length+' RESULTS';
  list.innerHTML=rows.map(x=>`<div class="item ${isDone(x.id)?'completed':''} ${selectedId===x.id?'active':''}" data-id="${esc(x.id)}"><span class="dot"></span><div class="item-main"><b>${esc(x.name)}</b><small>${esc(x.district)} · ${esc(x.category)}</small></div><span class="tag">${isDone(x.id)?'DONE':'OPEN'}</span></div>`).join('')||'<div class="empty">No matching locations.</div>';
@@ -119,10 +119,10 @@ function render(){
 }
 function select(id,center){selectedId=id;const x=locations.find(a=>a.id===id);if(!x)return;
  $('selectedStatus').textContent=isDone(id)?'COMPLETED':'ACTIVE TARGET';
- const xyz=x.z===null||x.z===undefined?`${x.x.toFixed(3)}, ${x.y.toFixed(3)}`:`${x.x.toFixed(3)}, ${x.y.toFixed(3)}, ${x.z.toFixed(3)}`;
- detail.innerHTML=`<div class="eyebrow">${esc(x.category)} / ${esc(x.district)}</div><h2>${esc(x.name)}</h2><p>${esc(x.description)}</p><div class="coords">WORLD XYZ: ${esc(xyz)}</div><h3 style="font-size:11px;color:var(--cyan);letter-spacing:1px;margin:14px 0 6px">HOW TO FIND IT</h3><ol>${(x.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${x.requirements?`<p><b style="color:var(--yellow)">REQUIREMENTS:</b> ${esc(x.requirements)}</p>`:''}<p style="font-size:10px;color:var(--muted)">Accuracy: ${esc(x.accuracy||'Location-level reference; verify in-game')} · ${x.source?`<a href="${esc(x.source)}" target="_blank" rel="noopener">SOURCE / GUIDE ↗</a>`:'No source link supplied'}</p><div class="detail-actions"><button class="${isDone(id)?'done':'primary'}" id="toggleDone">${isDone(id)?'✓ MARK AS NOT DONE':'MARK AS COMPLETED'}</button><button id="copyCoords">COPY XYZ</button></div>`;
+ const hasCoordinates=Number.isFinite(x.x)&&Number.isFinite(x.y),xyz=hasCoordinates?(x.z===null||x.z===undefined?`${x.x.toFixed(3)}, ${x.y.toFixed(3)}`:`${x.x.toFixed(3)}, ${x.y.toFixed(3)}, ${x.z.toFixed(3)}`):'NOT VERIFIED';
+ detail.innerHTML=`<div class="eyebrow">${esc(x.category)} / ${esc(x.district)}</div><h2>${esc(x.name)}</h2><p>${esc(x.description)}</p><div class="coords">WORLD XYZ: ${esc(xyz)}</div><h3 style="font-size:11px;color:var(--cyan);letter-spacing:1px;margin:14px 0 6px">HOW TO FIND IT</h3><ol>${(x.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${x.requirements?`<p><b style="color:var(--yellow)">REQUIREMENTS:</b> ${esc(x.requirements)}</p>`:''}<p style="font-size:10px;color:var(--muted)">Accuracy: ${esc(x.accuracy||'Location-level reference; verify in-game')} · ${x.source?`<a href="${esc(x.source)}" target="_blank" rel="noopener">REFERENCE ↗</a>`:'No source link supplied'}</p><div class="detail-actions"><button class="${isDone(id)?'done':'primary'}" id="toggleDone">${isDone(id)?'✓ MARK AS NOT DONE':'MARK AS COMPLETED'}</button>${hasCoordinates?'<button id="copyCoords">COPY XYZ</button>':''}</div>`;
  $('toggleDone').onclick=()=>{progress[id]={...(progress[id]||{}),done:!isDone(id),updatedAt:new Date().toISOString()};save();render();select(id,false)};
- $('copyCoords').onclick=()=>navigator.clipboard?.writeText(xyz).then(()=>{$('copyCoords').textContent='COPIED'}).catch(()=>{});
+ if(hasCoordinates)$('copyCoords').onclick=()=>navigator.clipboard?.writeText(xyz).then(()=>{$('copyCoords').textContent='COPIED'}).catch(()=>{});
  renderListSelectionOnly();
  if(center&&Number.isFinite(x.x)&&Number.isFinite(x.y)){const p=fromWorld(x);panX=600-p.x*zoom;panY=450-p.y*zoom;applyTransform()}
 }
@@ -140,7 +140,7 @@ $('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{co
 $('mapFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{localStorage.setItem(MAP_KEY,reader.result);loadMapImage()};reader.readAsDataURL(f)};
 function loadMapImage(){const src=localStorage.getItem(MAP_KEY);$('uploadedMap').innerHTML=src?`<image id="mapImage" href="${src}" x="80" y="70" width="1040" height="760" preserveAspectRatio="none"/>`:''}
 $('clearMap').onclick=()=>{localStorage.removeItem(MAP_KEY);loadMapImage()};
-async function init(){try{const r=await fetch(DATA_URL);if(!r.ok)throw Error('Could not load data');locations=await r.json();}catch(e){detail.innerHTML='<div class="empty">Could not load data/secrets.json. Check that the data folder was uploaded to GitHub.</div>';return}
+async function init(){try{const r=await fetch(DATA_URL);if(!r.ok)throw Error('Could not load data');locations=await r.json();}catch(e){detail.innerHTML='<div class="empty">Could not load secrets.json. Check that it is uploaded alongside index.html.</div>';return}
 try{progress=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch{progress={}}
 const cats=[...new Set(locations.map(x=>x.category))].sort();cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('category').append(o)});
 loadMapImage();render();applyTransform();if(locations.length)select(locations[0].id,false)}
