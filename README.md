@@ -75,5 +75,6 @@ The **Add Map Image** control lets you place a local image beneath the markers. 
 - Itemaps Cyberpunk 2077 map index: https://itemaps.com/maps/cyberpunk-2077
 - Piggyback Cyberpunk 2077 map: https://maps.piggyback.com/cyberpunk-2077/maps/night-city
 - Reddit — Every Easter Egg and Hidden Gem Location Revealed: https://www.reddit.com/r/LowSodiumCyberpunk/comments/1nxmn13/every_easter_egg_and_hidden_gem_location_revealed/
+- Steam Community guide (ID 2349406392): https://steamcommunity.com/sharedfiles/filedetails/?l=spanish&id=2349406392
 
 These are external lookup references; this project does not reproduce or import their map imagery or coordinate systems. This is an unofficial fan-made personal project and is not affiliated with CD PROJEKT RED. Cyberpunk 2077 and related names are trademarks of their respective owners. Respect the terms and rights of any third-party map image or dataset you choose to add.
